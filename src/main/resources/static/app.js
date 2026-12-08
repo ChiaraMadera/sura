@@ -183,6 +183,7 @@ function dibujarCandidatos() {
     const check = document.createElement('input');
     check.type = 'checkbox';
     check.checked = lote.incluido;
+    check.setAttribute('aria-label', `Incluir ${lote.designacion || `Lote ${indice + 1}`} en la descripción`);
     check.addEventListener('change', () => {
       lote.incluido = check.checked;
       opcion.toggleAttribute('data-excluido', !lote.incluido);
@@ -586,9 +587,12 @@ $('designacion').addEventListener('input', (evento) => {
   if (!estado.analisis) return;
   const valor = evento.target.value;
   loteActual().designacion = valor;
+  const nombre = valor.trim() || `Lote ${estado.indice + 1}`;
   const tarjeta = $('candidatos-lista').children[estado.indice];
   const titulo = tarjeta?.querySelector('.candidato-titulo');
-  if (titulo) titulo.textContent = valor.trim() || `Lote ${estado.indice + 1}`;
+  if (titulo) titulo.textContent = nombre;
+  const check = tarjeta?.querySelector('.candidato-incluir input');
+  if (check) check.setAttribute('aria-label', `Incluir ${nombre} en la descripción`);
 });
 
 $('confirmar-errores').addEventListener('change', (evento) => {
