@@ -25,6 +25,18 @@ public final class GeneradorDescripcion {
     private static final List<String> CANTIDADES_EN_LETRAS =
             List.of("dos", "tres", "cuatro", "cinco", "seis", "siete", "ocho", "nueve", "diez");
 
+    private final PlantillaDescripcion plantilla;
+
+    /** Con la plantilla estándar de la oficina. */
+    public GeneradorDescripcion() {
+        this(PlantillaDescripcion.POR_DEFECTO);
+    }
+
+    /** Con una plantilla ajustada (RF-24). */
+    public GeneradorDescripcion(PlantillaDescripcion plantilla) {
+        this.plantilla = Objects.requireNonNull(plantilla, "Falta la plantilla de descripción");
+    }
+
     /** Con las opciones por defecto. */
     public String generar(Parcela parcela) {
         return generar(parcela, OpcionesDescripcion.POR_DEFECTO);
@@ -45,17 +57,17 @@ public final class GeneradorDescripcion {
             escribirLado(texto, parcela, i, opciones);
             escribirLindero(texto, lados, i, opciones);
         }
-        texto.append(". Formando una SUPERFICIE de ")
-                .append(FormatoSuperficie.formatear(parcela.superficieCalculada()))
-                .append('.');
+        texto.append(plantilla
+                .cierreSuperficie()
+                .replace("{superficie}", FormatoSuperficie.formatear(parcela.superficieCalculada())));
         return texto.toString();
     }
 
-    private static void escribirEncabezado(StringBuilder texto, DatosEncabezado encabezado, int cantidadLados) {
-        texto.append("Inmueble ubicado en el Departamento ")
-                .append(unaLinea(encabezado.departamento()))
-                .append(", Pedanía ")
-                .append(unaLinea(encabezado.pedania()));
+    private void escribirEncabezado(StringBuilder texto, DatosEncabezado encabezado, int cantidadLados) {
+        texto.append(plantilla
+                .encabezadoBase()
+                .replace("{departamento}", unaLinea(encabezado.departamento()))
+                .replace("{pedania}", unaLinea(encabezado.pedania())));
         if (encabezado.esUrbano()) {
             escribirEncabezadoUrbano(texto, encabezado, cantidadLados);
         } else {
@@ -63,38 +75,37 @@ public final class GeneradorDescripcion {
         }
     }
 
-    private static void escribirEncabezadoRural(StringBuilder texto, DatosEncabezado encabezado, int cantidadLados) {
+    private void escribirEncabezadoRural(StringBuilder texto, DatosEncabezado encabezado, int cantidadLados) {
         String lugar = encabezado.lugar();
         if (lugar != null) {
-            texto.append(", Lugar denominado ").append(unaLinea(lugar));
+            texto.append(plantilla.encabezadoLugar().replace("{lugar}", unaLinea(lugar)));
         }
-        texto.append(", que se designa como ")
-                .append(unaLinea(encabezado.designacion()))
-                .append(", se describe como parcela de ")
-                .append(cantidadLados)
-                .append(" lados que ");
+        texto.append(plantilla
+                .encabezadoRuralCierre()
+                .replace("{designacion}", unaLinea(encabezado.designacion()))
+                .replace("{cantidadLados}", String.valueOf(cantidadLados)));
     }
 
-    private static void escribirEncabezadoUrbano(StringBuilder texto, DatosEncabezado encabezado, int cantidadLados) {
+    private void escribirEncabezadoUrbano(StringBuilder texto, DatosEncabezado encabezado, int cantidadLados) {
         String jurisdiccion = encabezado.jurisdiccion();
         if (jurisdiccion != null) {
-            texto.append(", ")
-                    .append(Objects.requireNonNull(encabezado.tipoJurisdiccion())
-                            .texto())
-                    .append(" de ")
-                    .append(unaLinea(jurisdiccion));
+            texto.append(plantilla
+                    .encabezadoJurisdiccion()
+                    .replace(
+                            "{tipoJurisdiccion}",
+                            Objects.requireNonNull(encabezado.tipoJurisdiccion())
+                                    .texto())
+                    .replace("{jurisdiccion}", unaLinea(jurisdiccion)));
         }
-        texto.append(", calle ")
-                .append(unaLinea(Objects.requireNonNull(encabezado.calle())))
-                .append(", designado como ")
-                .append(unaLinea(encabezado.designacion()));
+        texto.append(plantilla
+                .encabezadoCalleYDesignacion()
+                .replace("{calle}", unaLinea(Objects.requireNonNull(encabezado.calle())))
+                .replace("{designacion}", unaLinea(encabezado.designacion())));
         String manzanaOficial = encabezado.manzanaOficial();
         if (manzanaOficial != null) {
-            texto.append(" de la MANZANA OFICIAL ").append(unaLinea(manzanaOficial));
+            texto.append(plantilla.encabezadoManzanaOficial().replace("{manzanaOficial}", unaLinea(manzanaOficial)));
         }
-        texto.append(" que se describe como sigue: PARCELA de ")
-                .append(cantidadLados)
-                .append(" lados que ");
+        texto.append(plantilla.encabezadoUrbanoCierre().replace("{cantidadLados}", String.valueOf(cantidadLados)));
     }
 
     /**
@@ -102,41 +113,42 @@ public final class GeneradorDescripcion {
      * siguientes empiezan con {@code ; desde el vértice B con rumbo sud y ángulo de 90º00’00”}. El último vuelve al
      * vértice inicial y agrega el ángulo de ese vértice.
      */
-    private static void escribirLado(StringBuilder texto, Parcela parcela, int indice, OpcionesDescripcion opciones) {
+    private void escribirLado(StringBuilder texto, Parcela parcela, int indice, OpcionesDescripcion opciones) {
         Lado lado = parcela.lados().get(indice);
         boolean primero = indice == 0;
         boolean ultimo = indice == parcela.cantidadLados() - 1;
         String desde = lado.desde().nombre();
         String hasta = lado.hasta().nombre();
+        String medida =
+                lado.medida().setScale(DECIMALES_MEDIDA, RoundingMode.HALF_UP).toPlainString();
         if (primero) {
-            texto.append("partiendo del vértice ")
-                    .append(desde)
-                    .append(" con rumbo ")
-                    .append(lado.rumbo().texto());
+            texto.append(plantilla
+                    .primerLado()
+                    .replace("{desde}", desde)
+                    .replace("{rumbo}", lado.rumbo().texto()));
         } else {
-            texto.append("; desde el vértice ").append(desde);
-            if (opciones.rumboEnTodosLosLados()) {
-                texto.append(" con rumbo ").append(lado.rumbo().texto()).append(" y ángulo de ");
-            } else {
-                texto.append(" con ángulo de ");
-            }
-            texto.append(formatearAngulo(parcela.angulos().get(indice), opciones));
+            String angulo = formatearAngulo(parcela.angulos().get(indice), opciones);
+            String formatoLado = opciones.rumboEnTodosLosLados() ? plantilla.ladoConRumbo() : plantilla.ladoSinRumbo();
+            texto.append(formatoLado
+                    .replace("{desde}", desde)
+                    .replace("{rumbo}", lado.rumbo().texto())
+                    .replace("{angulo}", angulo));
         }
         if (ultimo) {
-            texto.append(" hasta el vértice inicial ")
-                    .append(hasta)
-                    .append(", cerrando la figura con un ángulo de ")
-                    .append(formatearAngulo(parcela.angulos().getFirst(), opciones))
-                    .append(", mide ");
+            String anguloCierre = formatearAngulo(parcela.angulos().getFirst(), opciones);
+            texto.append(plantilla
+                    .tramoCierre()
+                    .replace("{hasta}", hasta)
+                    .replace("{angulo}", anguloCierre)
+                    .replace("{medida}", medida)
+                    .replace("{lado}", lado.nombre()));
         } else {
-            texto.append(" hasta el vértice ").append(hasta).append(" mide ");
+            texto.append(plantilla
+                    .tramoIntermedio()
+                    .replace("{hasta}", hasta)
+                    .replace("{medida}", medida)
+                    .replace("{lado}", lado.nombre()));
         }
-        texto.append(lado.medida()
-                        .setScale(DECIMALES_MEDIDA, RoundingMode.HALF_UP)
-                        .toPlainString())
-                .append("m (Lado ")
-                .append(lado.nombre())
-                .append(')');
     }
 
     private static String formatearAngulo(Angulo angulo, OpcionesDescripcion opciones) {
@@ -151,14 +163,13 @@ public final class GeneradorDescripcion {
      * escribe una sola vez, en el último lado del grupo ("colindando estos tres lados con Camino público"). Los grupos
      * no siguen del último lado al primero, porque el texto termina ahí.
      */
-    private static void escribirLindero(
-            StringBuilder texto, List<Lado> lados, int indice, OpcionesDescripcion opciones) {
+    private void escribirLindero(StringBuilder texto, List<Lado> lados, int indice, OpcionesDescripcion opciones) {
         String lindero = limpio(lados.get(indice).lindero());
         if (lindero == null) {
             return;
         }
         if (!opciones.agruparLinderos()) {
-            texto.append(" colindando con ").append(lindero);
+            texto.append(plantilla.linderoSimple().replace("{lindero}", lindero));
             return;
         }
         boolean siguienteIgual = indice + 1 < lados.size()
@@ -172,12 +183,12 @@ public final class GeneradorDescripcion {
             enElGrupo++;
         }
         if (enElGrupo == 1) {
-            texto.append(" colindando con ").append(lindero);
+            texto.append(plantilla.linderoSimple().replace("{lindero}", lindero));
         } else {
-            texto.append(" colindando estos ")
-                    .append(cantidadEnTexto(enElGrupo))
-                    .append(" lados con ")
-                    .append(lindero);
+            texto.append(plantilla
+                    .linderoAgrupado()
+                    .replace("{cantidad}", cantidadEnTexto(enElGrupo))
+                    .replace("{lindero}", lindero));
         }
     }
 

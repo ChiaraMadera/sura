@@ -15,6 +15,7 @@ import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -259,5 +260,24 @@ class GeneradorDescripcionTest {
             value = {"2 -> dos", "3 -> tres", "10 -> diez", "11 -> 11", "41 -> 41"})
     void escribeLaCantidadDeLadosEnLetrasHastaDiez(int cantidad, String esperado) {
         assertThat(GeneradorDescripcion.cantidadEnTexto(cantidad)).isEqualTo(esperado);
+    }
+
+    @Test
+    void permiteAjustarFrasesDeLaPlantillaSinTocarElCodigo() {
+        PlantillaDescripcion personalizada = PlantillaDescripcion.desdeMapa(Map.of(
+                "encabezado-manzana-oficial", " de la Manzana Oficial N° {manzanaOficial}",
+                "lindero-simple", " lindando con {lindero}",
+                "cierre-superficie", ". Superficie total: {superficie}."));
+        GeneradorDescripcion generadorPersonalizado = new GeneradorDescripcion(personalizada);
+        Parcela parcela = rectangulo("Calle Dorrego")
+                .conEncabezado(DatosEncabezado.urbano(
+                        "TERCERO ARRIBA", "PUNTA DEL AGUA", "HERNANDO", "DORREGO s/n", "106", "LOTE 102"));
+
+        String texto = generadorPersonalizado.generar(parcela);
+
+        assertThat(texto)
+                .contains("designado como LOTE 102 de la Manzana Oficial N° 106 que se describe")
+                .contains("(Lado A-B) lindando con Calle Dorrego;")
+                .endsWith(". Superficie total: 2Has 0.00m2.");
     }
 }

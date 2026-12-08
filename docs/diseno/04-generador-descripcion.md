@@ -61,6 +61,10 @@ Un solo párrafo con 4 partes. Entre corchetes, lo que se omite si no aplica.
 | 5 | `agruparLinderos = false` | cada lado repite su lindero |
 | 6 | Cualquier parcela | el texto empieza con "Inmueble ubicado" y termina con "m2." |
 
+## Plantilla configurable (RF-24)
+
+Todas las frases del texto salen de `PlantillaDescripcion` (`POR_DEFECTO` conserva exactamente RN-07 y RN-08). Se puede ajustar cualquier frase sin recompilar definiendo propiedades `descriptor.plantilla.*` en `application.properties` (o en un archivo `application.properties` junto al JAR en la PC de la oficina). Las claves no definidas mantienen el valor por defecto.
+
 ## Fuera de alcance
 
 Linderos parciales ("en parte con X y en parte con Y"): se escriben como texto libre en el lindero. Leer una descripción existente (v2, verificación).
