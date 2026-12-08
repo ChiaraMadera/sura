@@ -143,6 +143,34 @@ class AnalizarPlanoTest {
     }
 
     @Test
+    void completaAutomaticamenteElLinderoEntreLotesVecinosDelMismoPlano() {
+        Dibujo dosLotes = new Plano()
+                .poligono(0, 0, 0, 100, 100, 100, 100, 0)
+                .poligono(100, 0, 100, 100, 200, 100, 200, 0)
+                .etiqueta("A", -2, 102)
+                .etiqueta("B", 100, 102)
+                .etiqueta("C", 100, -2)
+                .etiqueta("D", -2, -2)
+                .etiqueta("E", 202, 102)
+                .etiqueta("F", 202, -2)
+                .texto("1001-0001", 50, 50)
+                .texto("1001-0002", 150, 50)
+                .dibujo();
+
+        AnalisisDePlano analisis =
+                new AnalizarPlano(List.of(new LectorFijo(".dxf", dosLotes))).analizar("subdivision.dxf", ARCHIVO);
+
+        assertThat(analisis.parcelas()).hasSize(2);
+        List<String> linderosCompletados = analisis.parcelas().stream()
+                .flatMap(p -> p.parcela().lados().stream())
+                .map(Lado::lindero)
+                .filter(l -> l != null)
+                .toList();
+        assertThat(linderosCompletados)
+                .containsExactlyInAnyOrder("Lote 1001-0002 del mismo plano", "Lote 1001-0001 del mismo plano");
+    }
+
+    @Test
     void necesitaAlMenosUnLector() {
         assertThatThrownBy(() -> new AnalizarPlano(List.of())).isInstanceOf(IllegalArgumentException.class);
     }

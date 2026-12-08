@@ -4,12 +4,14 @@ import com.chiaramadera.descriptorparcelas.aplicacion.ArchivoExportado;
 import com.chiaramadera.descriptorparcelas.aplicacion.ExportarDescripcion;
 import com.chiaramadera.descriptorparcelas.aplicacion.GenerarDescripcion;
 import com.chiaramadera.descriptorparcelas.infraestructura.web.dto.DescripcionDto;
+import com.chiaramadera.descriptorparcelas.infraestructura.web.dto.DescripcionLoteDto;
 import com.chiaramadera.descriptorparcelas.infraestructura.web.dto.OpcionesDto;
 import com.chiaramadera.descriptorparcelas.infraestructura.web.dto.ParcelaEntradaDto;
 import com.chiaramadera.descriptorparcelas.infraestructura.web.dto.SolicitudDescripcionDto;
 import com.chiaramadera.descriptorparcelas.infraestructura.web.dto.SolicitudExportacionDto;
 import jakarta.validation.Valid;
 import java.nio.charset.StandardCharsets;
+import java.util.List;
 import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
@@ -40,6 +42,20 @@ public class DescripcionController {
         String texto = generarDescripcion.generar(
                 solicitud.parcela().aParcelaEditada(), OpcionesDto.aOpciones(solicitud.opciones()));
         return new DescripcionDto(texto);
+    }
+
+    /** Una descripción por cada lote de una subdivisión (HU-10). */
+    @PostMapping("/lotes")
+    public List<DescripcionLoteDto> generarLotes(@Valid @RequestBody SolicitudExportacionDto solicitud) {
+        return generarDescripcion
+                .generarVarias(
+                        solicitud.parcelas().stream()
+                                .map(ParcelaEntradaDto::aParcelaEditada)
+                                .toList(),
+                        OpcionesDto.aOpciones(solicitud.opciones()))
+                .stream()
+                .map(DescripcionLoteDto::de)
+                .toList();
     }
 
     /** Un Word con un lote o varios, como adjunto para descargar. */

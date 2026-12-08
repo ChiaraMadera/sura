@@ -247,6 +247,21 @@ class ApiTest {
     }
 
     @Test
+    void generaDescripcionesParaVariosLotes() throws Exception {
+        String lote2 = RECTANGULO.replace("LOTE 1-1", "LOTE 1-2");
+
+        mvc.perform(post("/api/descripciones/lotes")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"parcelas\": [" + RECTANGULO + ", " + lote2 + "]}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(2))
+                .andExpect(jsonPath("$[0].titulo").value("LOTE 1-1"))
+                .andExpect(jsonPath("$[0].texto").value(TEXTO_RECTANGULO))
+                .andExpect(jsonPath("$[1].titulo").value("LOTE 1-2"))
+                .andExpect(jsonPath("$[1].texto").value(containsString("LOTE 1-2")));
+    }
+
+    @Test
     void sinDepartamentoDiceQueCampoFalta() throws Exception {
         String sinDepartamento = RECTANGULO.replace("\"departamento\": \"CORDOBA\", ", "");
 
