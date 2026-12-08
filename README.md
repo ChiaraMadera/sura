@@ -1,10 +1,10 @@
-# Sura 
+# Sura
 
-Aplicación web local que genera automáticamente la descripción técnica de una parcela a partir de su plano de AutoCAD (DWG o DXF), lista para copiar o descargar en Word.
+Aplicación web local que genera automáticamente la descripción técnica de parcelas a partir de su plano de AutoCAD (DWG o DXF), lista para copiar o descargar en Word.
 
 ![Java](https://img.shields.io/badge/Java-21-orange)
 ![Spring Boot](https://img.shields.io/badge/Spring%20Boot-4.2-brightgreen)
-![Estado](https://img.shields.io/badge/estado-en%20desarrollo-yellow)
+![Versión](https://img.shields.io/badge/versión-v1.0.0-brightgreen)
 [![Licencia: MIT](https://img.shields.io/badge/licencia-MIT-blue)](LICENSE)
 
 <!-- TODO: agregar captura de la interfaz o ejemplo entrada -> salida -->
@@ -14,10 +14,11 @@ Aplicación web local que genera automáticamente la descripción técnica de un
 En agrimensura, cada plano de una parcela se acompaña de una descripción que la recorre vértice por vértice (rumbo, ángulo, medida, lindero y superficie total), redactada normalmente a mano. Sura automatiza ese proceso:
 
 - Lee planos de AutoCAD en formato **DWG** o **DXF**.
-- Detecta el contorno de la parcela y los nombres de sus vértices.
-- Calcula medidas, ángulos interiores, rumbos y superficie.
-- Permite revisar y editar encabezado y linderos antes de generar el texto.
-- Exporta la descripción en **Word (`.docx`)** con el formato de la oficina.
+- Detecta uno o **varios lotes** en el mismo plano, sus vértices y los **linderos compartidos entre lotes vecinos** (`"Lote X del mismo plano"`).
+- Calcula medidas, ángulos interiores (en grados, minutos y segundos o redondeados a grados y minutos), rumbos y superficie.
+- **Valida automáticamente** el cierre angular, la superficie declarada, posibles auto-intersecciones y las cotas (medidas y ángulos) escritas en el plano.
+- Soporta encabezados **rurales y urbanos** (con Municipalidad o Comuna y Manzana Oficial opcionales) y permite ajustar la **plantilla de redacción** vía `application.properties` sin tocar código.
+- Exporta uno o varios lotes en un mismo **Word (`.docx`)** con el formato de la oficina.
 - Funciona **sin conexión a internet**; los planos no se almacenan.
 
 ## Uso en la oficina (Windows)
@@ -94,7 +95,7 @@ sura/
 
 - [x] **Demo:** lectura de DXF, generación de la descripción y exportación a Word
 - [x] **Planos DWG:** conversión automática vía ODA File Converter
-- [ ] **v1:** validaciones automáticas, planos con varios lotes e instalador para Windows (en curso)
+- [x] **v1:** validaciones automáticas, planos con varios lotes, plantilla configurable e instalador para Windows
 - [ ] **v2:** verificación de descripciones existentes
 
 Detalle completo en [docs/09-roadmap.md](docs/09-roadmap.md).
