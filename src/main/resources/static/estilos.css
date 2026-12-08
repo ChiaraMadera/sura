@@ -165,6 +165,26 @@ figure {
   border: 0;
 }
 
+.saltar {
+  position: absolute;
+  inset-block-start: var(--e-2);
+  inset-inline-start: var(--e-2);
+  z-index: 100;
+  padding: var(--e-2) var(--e-4);
+  background: var(--tinta);
+  color: var(--tinta-clara);
+  border: 2px solid var(--tinta-clara);
+  border-radius: var(--radio);
+  font-weight: 600;
+  text-decoration: none;
+  translate: 0 -200%;
+}
+
+.saltar:focus-visible {
+  translate: 0 0;
+  outline-color: var(--tinta-clara);
+}
+
 /* ------------------------------------------------------------------ Barra */
 
 .barra {
@@ -762,6 +782,11 @@ progress.girador::-moz-progress-bar {
 }
 
 .candidato[data-excluido] {
+  background: var(--celda-2);
+  border-style: dashed;
+}
+
+.candidato[data-excluido] svg {
   opacity: 0.55;
 }
 
@@ -954,6 +979,7 @@ textarea {
 
 .tipo-lote {
   display: inline-flex;
+  flex-wrap: wrap;
   margin: 0;
   padding: 0;
   border: 1px solid var(--hilo-fuerte);
