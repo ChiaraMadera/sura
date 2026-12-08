@@ -134,9 +134,14 @@
                   <input id="lugar" name="lugar" autocomplete="off" spellcheck="false">
                 </div>
                 <div class="campo" data-tipo="URBANO" hidden>
-                  <label class="rotulo" for="municipalidad">Municipalidad <abbr title="obligatorio">*</abbr></label>
-                  <input id="municipalidad" name="municipalidad" required disabled autocomplete="off" spellcheck="false" data-error="municipalidad-error">
-                  <p class="campo-error" id="municipalidad-error">Error: Falta la municipalidad.</p>
+                  <label class="rotulo" for="jurisdiccion">Municipalidad o Comuna <span class="opcional">(opcional)</span></label>
+                  <div class="campo-jurisdiccion">
+                    <select id="tipo-jurisdiccion" name="tipoJurisdiccion" disabled aria-label="Tipo de jurisdicción">
+                      <option value="MUNICIPALIDAD">Municipalidad</option>
+                      <option value="COMUNA">Comuna</option>
+                    </select>
+                    <input id="jurisdiccion" name="jurisdiccion" disabled autocomplete="off" spellcheck="false">
+                  </div>
                 </div>
                 <div class="campo" data-tipo="URBANO" hidden>
                   <label class="rotulo" for="calle">Calle <abbr title="obligatorio">*</abbr></label>
@@ -145,10 +150,9 @@
                   <p class="campo-error" id="calle-error">Error: Falta la calle.</p>
                 </div>
                 <div class="campo" data-tipo="URBANO" hidden>
-                  <label class="rotulo" for="manzana-oficial">Manzana oficial <abbr title="obligatorio">*</abbr></label>
-                  <input id="manzana-oficial" name="manzanaOficial" required disabled autocomplete="off" spellcheck="false" aria-describedby="manzana-ayuda" data-error="manzana-oficial-error">
+                  <label class="rotulo" for="manzana-oficial">Manzana oficial <span class="opcional">(opcional)</span></label>
+                  <input id="manzana-oficial" name="manzanaOficial" disabled autocomplete="off" spellcheck="false" aria-describedby="manzana-ayuda">
                   <p class="campo-ayuda" id="manzana-ayuda">Ej.: 106.</p>
-                  <p class="campo-error" id="manzana-oficial-error">Error: Falta la manzana oficial.</p>
                 </div>
                 <div class="campo">
                   <label class="rotulo" for="designacion">Designación <abbr title="obligatorio">*</abbr></label>
@@ -200,6 +204,19 @@
               <div class="opciones">
                 <label class="opcion"><input type="checkbox" id="rumbo-en-todos" name="rumboEnTodosLosLados" checked> Rumbo en todos los lados</label>
                 <label class="opcion"><input type="checkbox" id="agrupar" name="agruparLinderos" checked> Agrupar linderos iguales de lados seguidos</label>
+                <fieldset class="opcion-grupo">
+                  <legend class="rotulo">Ángulos</legend>
+                  <div class="tipo-lote">
+                    <label class="tipo-lote-opcion">
+                      <input type="radio" name="formatoAngulo" value="GRADOS_MINUTOS_SEGUNDOS" class="visualmente-oculto" checked>
+                      Grados, minutos y segundos (90º07’22”)
+                    </label>
+                    <label class="tipo-lote-opcion">
+                      <input type="radio" name="formatoAngulo" value="GRADOS_MINUTOS" class="visualmente-oculto">
+                      Grados y minutos (90º07’)
+                    </label>
+                  </div>
+                </fieldset>
               </div>
               <div class="acciones">
                 <button type="submit" class="boton boton-principal" id="generar">Generar descripción</button>

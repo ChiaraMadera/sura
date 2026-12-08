@@ -15,6 +15,8 @@ public record Angulo(int totalSegundos) implements Comparable<Angulo> {
 
     private static final int SEGUNDOS_POR_GRADO = 3600;
     private static final int SEGUNDOS_POR_MINUTO = 60;
+    private static final int MINUTOS_POR_GRADO = 60;
+    private static final int MEDIO_MINUTO_EN_SEGUNDOS = SEGUNDOS_POR_MINUTO / 2;
 
     /**
      * Grados, minutos y segundos separados por símbolos (° º ' ’ ′ " ” ″) o por espacios. La marca final de segundos
@@ -78,6 +80,14 @@ public record Angulo(int totalSegundos) implements Comparable<Angulo> {
     @Override
     public int compareTo(Angulo otro) {
         return Integer.compare(totalSegundos, otro.totalSegundos);
+    }
+
+    /** Formato redondeado al minuto más cercano: {@code 90º02’}. */
+    public String enGradosYMinutos() {
+        int totalMinutos = (Math.abs(totalSegundos) + MEDIO_MINUTO_EN_SEGUNDOS) / SEGUNDOS_POR_MINUTO;
+        String signo = totalSegundos < 0 && totalMinutos > 0 ? "-" : "";
+        return String.format(
+                Locale.ROOT, "%s%dº%02d’", signo, totalMinutos / MINUTOS_POR_GRADO, totalMinutos % MINUTOS_POR_GRADO);
     }
 
     /** Formato de la oficina: {@code 90º02’20”}. */

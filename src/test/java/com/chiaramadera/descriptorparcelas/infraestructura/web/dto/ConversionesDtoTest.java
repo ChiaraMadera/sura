@@ -3,8 +3,10 @@ package com.chiaramadera.descriptorparcelas.infraestructura.web.dto;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.chiaramadera.descriptorparcelas.aplicacion.ParcelaEditada;
+import com.chiaramadera.descriptorparcelas.dominio.descripcion.FormatoAngulo;
 import com.chiaramadera.descriptorparcelas.dominio.descripcion.OpcionesDescripcion;
 import com.chiaramadera.descriptorparcelas.dominio.modelo.DatosEncabezado;
+import com.chiaramadera.descriptorparcelas.dominio.modelo.TipoJurisdiccion;
 import com.chiaramadera.descriptorparcelas.dominio.modelo.TipoLote;
 import com.chiaramadera.descriptorparcelas.dominio.modelo.Vertice;
 import java.util.List;
@@ -19,9 +21,11 @@ class ConversionesDtoTest {
     @Test
     void lasOpcionesOmitidasTomanElValorPorDefecto() {
         assertThat(OpcionesDto.aOpciones(null)).isEqualTo(OpcionesDescripcion.POR_DEFECTO);
-        assertThat(OpcionesDto.aOpciones(new OpcionesDto(null, null))).isEqualTo(OpcionesDescripcion.POR_DEFECTO);
+        assertThat(OpcionesDto.aOpciones(new OpcionesDto(null, null, null))).isEqualTo(OpcionesDescripcion.POR_DEFECTO);
         assertThat(OpcionesDto.aOpciones(new OpcionesDto(false, null))).isEqualTo(new OpcionesDescripcion(false, true));
         assertThat(OpcionesDto.aOpciones(new OpcionesDto(null, false))).isEqualTo(new OpcionesDescripcion(true, false));
+        assertThat(OpcionesDto.aOpciones(new OpcionesDto(null, null, FormatoAngulo.GRADOS_MINUTOS)))
+                .isEqualTo(new OpcionesDescripcion(true, true, FormatoAngulo.GRADOS_MINUTOS));
     }
 
     @Test
@@ -53,19 +57,22 @@ class ConversionesDtoTest {
                 "TERCERO ARRIBA",
                 "PUNTA DEL AGUA",
                 null,
-                "HERNANDO",
+                TipoJurisdiccion.COMUNA,
+                "SAN ANTONIO",
                 "DORREGO s/n",
-                "106",
+                null,
                 "LOTE 102");
-        EncabezadoDto sinTipoDto = new EncabezadoDto(null, "CORDOBA", "TEST", "PARAJE", null, null, null, "LOTE 1");
+        EncabezadoDto sinTipoDto =
+                new EncabezadoDto(null, "CORDOBA", "TEST", "PARAJE", null, null, null, null, "LOTE 1");
 
         DatosEncabezado urbano = urbanoDto.aDatos();
         DatosEncabezado sinTipo = sinTipoDto.aDatos();
 
         assertThat(urbano.esUrbano()).isTrue();
-        assertThat(urbano.municipalidad()).isEqualTo("HERNANDO");
+        assertThat(urbano.tipoJurisdiccion()).isEqualTo(TipoJurisdiccion.COMUNA);
+        assertThat(urbano.jurisdiccion()).isEqualTo("SAN ANTONIO");
         assertThat(urbano.calle()).isEqualTo("DORREGO s/n");
-        assertThat(urbano.manzanaOficial()).isEqualTo("106");
+        assertThat(urbano.manzanaOficial()).isNull();
         assertThat(sinTipo.esUrbano()).isFalse();
         assertThat(sinTipo.lugar()).isEqualTo("PARAJE");
     }

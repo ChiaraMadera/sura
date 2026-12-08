@@ -1,6 +1,7 @@
 package com.chiaramadera.descriptorparcelas.dominio.descripcion;
 
 import com.chiaramadera.descriptorparcelas.dominio.geometria.FormatoSuperficie;
+import com.chiaramadera.descriptorparcelas.dominio.modelo.Angulo;
 import com.chiaramadera.descriptorparcelas.dominio.modelo.DatosEncabezado;
 import com.chiaramadera.descriptorparcelas.dominio.modelo.Lado;
 import com.chiaramadera.descriptorparcelas.dominio.modelo.Parcela;
@@ -75,15 +76,23 @@ public final class GeneradorDescripcion {
     }
 
     private static void escribirEncabezadoUrbano(StringBuilder texto, DatosEncabezado encabezado, int cantidadLados) {
-        texto.append(", Municipalidad de ")
-                .append(unaLinea(Objects.requireNonNull(encabezado.municipalidad())))
-                .append(", calle ")
+        String jurisdiccion = encabezado.jurisdiccion();
+        if (jurisdiccion != null) {
+            texto.append(", ")
+                    .append(Objects.requireNonNull(encabezado.tipoJurisdiccion())
+                            .texto())
+                    .append(" de ")
+                    .append(unaLinea(jurisdiccion));
+        }
+        texto.append(", calle ")
                 .append(unaLinea(Objects.requireNonNull(encabezado.calle())))
                 .append(", designado como ")
-                .append(unaLinea(encabezado.designacion()))
-                .append(" de la MANZANA OFICIAL ")
-                .append(unaLinea(Objects.requireNonNull(encabezado.manzanaOficial())))
-                .append(" que se describe como sigue: PARCELA de ")
+                .append(unaLinea(encabezado.designacion()));
+        String manzanaOficial = encabezado.manzanaOficial();
+        if (manzanaOficial != null) {
+            texto.append(" de la MANZANA OFICIAL ").append(unaLinea(manzanaOficial));
+        }
+        texto.append(" que se describe como sigue: PARCELA de ")
                 .append(cantidadLados)
                 .append(" lados que ");
     }
@@ -111,13 +120,13 @@ public final class GeneradorDescripcion {
             } else {
                 texto.append(" con ángulo de ");
             }
-            texto.append(parcela.angulos().get(indice));
+            texto.append(formatearAngulo(parcela.angulos().get(indice), opciones));
         }
         if (ultimo) {
             texto.append(" hasta el vértice inicial ")
                     .append(hasta)
                     .append(", cerrando la figura con un ángulo de ")
-                    .append(parcela.angulos().getFirst())
+                    .append(formatearAngulo(parcela.angulos().getFirst(), opciones))
                     .append(", mide ");
         } else {
             texto.append(" hasta el vértice ").append(hasta).append(" mide ");
@@ -128,6 +137,13 @@ public final class GeneradorDescripcion {
                 .append("m (Lado ")
                 .append(lado.nombre())
                 .append(')');
+    }
+
+    private static String formatearAngulo(Angulo angulo, OpcionesDescripcion opciones) {
+        return switch (opciones.formatoAngulo()) {
+            case GRADOS_MINUTOS_SEGUNDOS -> angulo.toString();
+            case GRADOS_MINUTOS -> angulo.enGradosYMinutos();
+        };
     }
 
     /**

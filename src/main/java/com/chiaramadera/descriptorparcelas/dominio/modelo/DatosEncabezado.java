@@ -6,19 +6,21 @@ import org.jspecify.annotations.Nullable;
 /**
  * Datos del inmueble que van al principio de la descripción.
  *
- * @param tipoLote       si es rural o urbano
- * @param lugar          solo para lotes rurales; opcional (si es nulo o vacío, se omite)
- * @param municipalidad  solo para lotes urbanos; obligatorio en ese caso
- * @param calle          solo para lotes urbanos; obligatorio en ese caso (por ejemplo, "DORREGO s/n")
- * @param manzanaOficial solo para lotes urbanos; obligatorio en ese caso (por ejemplo, "106")
- * @param designacion    por ejemplo, "LOTE 1234-5678" o "LOTE 102"
+ * @param tipoLote         si es rural o urbano
+ * @param lugar            solo para lotes rurales; opcional (si es nulo o vacío, se omite)
+ * @param tipoJurisdiccion solo para lotes urbanos; si es municipalidad o comuna (se omite si no hay jurisdicción)
+ * @param jurisdiccion     solo para lotes urbanos; opcional (nombre de la municipalidad o comuna)
+ * @param calle            solo para lotes urbanos; obligatorio en ese caso (por ejemplo, "DORREGO s/n")
+ * @param manzanaOficial   solo para lotes urbanos; opcional (por ejemplo, "106")
+ * @param designacion      por ejemplo, "LOTE 1234-5678" o "LOTE 102"
  */
 public record DatosEncabezado(
         TipoLote tipoLote,
         String departamento,
         String pedania,
         @Nullable String lugar,
-        @Nullable String municipalidad,
+        @Nullable TipoJurisdiccion tipoJurisdiccion,
+        @Nullable String jurisdiccion,
         @Nullable String calle,
         @Nullable String manzanaOficial,
         String designacion) {
@@ -30,12 +32,16 @@ public record DatosEncabezado(
         designacion = requerido(designacion, "designación");
         if (tipoLote == TipoLote.URBANO) {
             lugar = null;
-            municipalidad = requerido(municipalidad, "municipalidad");
+            jurisdiccion = opcional(jurisdiccion);
+            tipoJurisdiccion = jurisdiccion == null
+                    ? null
+                    : (tipoJurisdiccion == null ? TipoJurisdiccion.MUNICIPALIDAD : tipoJurisdiccion);
             calle = requerido(calle, "calle");
-            manzanaOficial = requerido(manzanaOficial, "manzana oficial");
+            manzanaOficial = opcional(manzanaOficial);
         } else {
             lugar = opcional(lugar);
-            municipalidad = null;
+            tipoJurisdiccion = null;
+            jurisdiccion = null;
             calle = null;
             manzanaOficial = null;
         }
@@ -43,25 +49,52 @@ public record DatosEncabezado(
 
     /** Atajo para lotes rurales. */
     public DatosEncabezado(String departamento, String pedania, @Nullable String lugar, String designacion) {
-        this(TipoLote.RURAL, departamento, pedania, lugar, null, null, null, designacion);
+        this(TipoLote.RURAL, departamento, pedania, lugar, null, null, null, null, designacion);
     }
 
     /** Crea el encabezado de un lote rural. */
     public static DatosEncabezado rural(
             String departamento, String pedania, @Nullable String lugar, String designacion) {
-        return new DatosEncabezado(TipoLote.RURAL, departamento, pedania, lugar, null, null, null, designacion);
+        return new DatosEncabezado(TipoLote.RURAL, departamento, pedania, lugar, null, null, null, null, designacion);
     }
 
-    /** Crea el encabezado de un lote urbano. */
+    /** Crea el encabezado de un lote urbano eligiendo municipalidad o comuna (ambas opcionales, igual que la manzana). */
     public static DatosEncabezado urbano(
             String departamento,
             String pedania,
-            String municipalidad,
+            @Nullable TipoJurisdiccion tipoJurisdiccion,
+            @Nullable String jurisdiccion,
             String calle,
-            String manzanaOficial,
+            @Nullable String manzanaOficial,
             String designacion) {
         return new DatosEncabezado(
-                TipoLote.URBANO, departamento, pedania, null, municipalidad, calle, manzanaOficial, designacion);
+                TipoLote.URBANO,
+                departamento,
+                pedania,
+                null,
+                tipoJurisdiccion,
+                jurisdiccion,
+                calle,
+                manzanaOficial,
+                designacion);
+    }
+
+    /** Crea el encabezado de un lote urbano con municipalidad (opcional, igual que la manzana oficial). */
+    public static DatosEncabezado urbano(
+            String departamento,
+            String pedania,
+            @Nullable String municipalidad,
+            String calle,
+            @Nullable String manzanaOficial,
+            String designacion) {
+        return urbano(
+                departamento,
+                pedania,
+                TipoJurisdiccion.MUNICIPALIDAD,
+                municipalidad,
+                calle,
+                manzanaOficial,
+                designacion);
     }
 
     public boolean esUrbano() {
