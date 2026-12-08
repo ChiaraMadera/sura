@@ -3,6 +3,7 @@ package com.chiaramadera.descriptorparcelas.aplicacion;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.chiaramadera.descriptorparcelas.aplicacion.puertos.DescripcionLote;
 import com.chiaramadera.descriptorparcelas.dominio.descripcion.OpcionesDescripcion;
 import com.chiaramadera.descriptorparcelas.dominio.modelo.DatosEncabezado;
 import com.chiaramadera.descriptorparcelas.dominio.modelo.Vertice;
@@ -74,5 +75,20 @@ class GenerarDescripcionTest {
 
         assertThat(parcela.linderos().getFirst()).isEqualTo("Camino público");
         assertThatThrownBy(() -> parcela.linderos().set(0, "Otro")).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void generaVariasDescripcionesEnOrdenYRechazaListaVacia() {
+        ParcelaEditada lote1 = new ParcelaEditada(ENCABEZADO, RECTANGULO, List.of(), null, null);
+        ParcelaEditada lote2 = new ParcelaEditada(
+                new DatosEncabezado("CORDOBA", "TEST", null, "LOTE 1-2"), RECTANGULO, List.of(), null, null);
+
+        List<DescripcionLote> descripciones =
+                generar.generarVarias(List.of(lote1, lote2), OpcionesDescripcion.POR_DEFECTO);
+
+        assertThat(descripciones).extracting(DescripcionLote::titulo).containsExactly("LOTE 1-1", "LOTE 1-2");
+        assertThat(descripciones.get(1).texto()).contains("que se designa como LOTE 1-2,");
+        assertThatThrownBy(() -> generar.generarVarias(List.of(), OpcionesDescripcion.POR_DEFECTO))
+                .isInstanceOf(IllegalArgumentException.class);
     }
 }

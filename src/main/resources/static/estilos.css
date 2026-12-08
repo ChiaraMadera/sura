@@ -741,6 +741,10 @@ progress.girador::-moz-progress-bar {
   padding: 0;
 }
 
+.candidatos-ayuda {
+  margin-block-end: var(--e-3);
+}
+
 .candidatos-lista {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
@@ -754,20 +758,48 @@ progress.girador::-moz-progress-bar {
   border: 1px solid var(--hilo);
   cursor: pointer;
   font-size: var(--t-chico);
-  transition: border-color var(--transicion), background-color var(--transicion);
+  transition: border-color var(--transicion), background-color var(--transicion), opacity var(--transicion);
+}
+
+.candidato[data-excluido] {
+  opacity: 0.55;
+}
+
+.candidato-incluir {
+  display: flex;
+  align-items: center;
+  gap: var(--e-2);
+  margin-block-start: var(--e-1);
+  padding-block-start: var(--e-2);
+  border-block-start: 1px solid var(--hilo);
+  font-weight: 600;
+  color: var(--texto);
+  cursor: pointer;
+}
+
+.candidato-incluir input {
+  inline-size: 1rem;
+  block-size: 1rem;
+  margin: 0;
 }
 
 .candidato:hover {
   border-color: var(--hilo-fuerte);
 }
 
-.candidato:has(input:checked) {
+.candidato-seleccion {
+  display: grid;
+  gap: var(--e-1);
+  cursor: pointer;
+}
+
+.candidato:has(input[type="radio"]:checked) {
   border-color: var(--accion);
   background: color-mix(in srgb, var(--accion) 6%, var(--celda));
   box-shadow: inset 0 0 0 1px var(--accion);
 }
 
-.candidato:has(input:focus-visible) {
+.candidato:has(input[type="radio"]:focus-visible) {
   outline: 3px solid var(--foco);
   outline-offset: 2px;
 }
@@ -1194,6 +1226,23 @@ textarea[aria-invalid="true"] ~ .campo-error {
 }
 
 /* --------------------------------------------------------------- Resultado */
+
+.resultado-descripciones {
+  display: grid;
+  gap: var(--e-4);
+}
+
+.resultado-lote {
+  display: grid;
+  gap: var(--e-2);
+}
+
+.resultado-lote-titulo {
+  margin: 0;
+  font-size: var(--t-base);
+  font-weight: 700;
+  color: var(--texto);
+}
 
 .texto-descripcion {
   padding: var(--e-5);

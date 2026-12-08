@@ -4,6 +4,7 @@
 const API = {
   analizar: 'api/planos/analizar',
   descripcion: 'api/descripciones',
+  lotes: 'api/descripciones/lotes',
   word: 'api/descripciones/docx',
 };
 
@@ -15,7 +16,9 @@ const $ = (id) => document.getElementById(id);
 const estado = {
   analisis: null,
   indice: 0,
-  /** Un lindero por lado, en el orden de los vértices del análisis. */
+  /** Estado editable de cada lote detectado en el plano (HU-10). */
+  lotes: [],
+  /** Un lindero por lado del lote activo, en el orden de sus vértices. */
   linderos: [],
   textoGenerado: null,
 };
@@ -97,9 +100,19 @@ function mostrarAnalisis(analisis, nombreArchivo) {
     return;
   }
   estado.analisis = analisis;
-  const designacion = $('designacion');
-  designacion.value = '';
-  delete designacion.dataset.editada;
+  estado.textoGenerado = null;
+  $('resultado').hidden = true;
+  estado.lotes = analisis.candidatos.map((parcela, indice) => ({
+    incluido: true,
+    designacion: parcela.designacion
+      ? `LOTE ${parcela.designacion}`
+      : analisis.candidatos.length > 1
+        ? `LOTE ${indice + 1}`
+        : '',
+    verticeInicial: parcela.vertices[0].nombre,
+    linderos: parcela.lados.map((lado) => lado.lindero ?? ''),
+    confirmarErrores: false,
+  }));
   limpiarErroresDeCampos();
   $('carga').hidden = true;
   $('ficha').hidden = false;
@@ -109,6 +122,7 @@ function mostrarAnalisis(analisis, nombreArchivo) {
   $('archivo-actual').title = nombreArchivo;
   dibujarCandidatos();
   elegirCandidato(0);
+  actualizarBotonGenerar();
   $('plano-titulo').focus({ preventScroll: true });
   $('plano-titulo').scrollIntoView({ block: 'nearest' });
 }
@@ -119,14 +133,34 @@ function candidato() {
   return estado.analisis.candidatos[estado.indice];
 }
 
+function loteActual() {
+  return estado.lotes[estado.indice];
+}
+
+function lotesIncluidos() {
+  if (!estado.analisis) return [];
+  if (estado.analisis.candidatos.length < 2) return [0];
+  return estado.lotes.flatMap((lote, indice) => (lote.incluido ? [indice] : []));
+}
+
+function actualizarBotonGenerar() {
+  const cantidad = lotesIncluidos().length;
+  $('generar').textContent = cantidad > 1 ? `Generar ${cantidad} descripciones` : 'Generar descripción';
+}
+
 function dibujarCandidatos() {
   const { candidatos } = estado.analisis;
   const lista = $('candidatos-lista');
   lista.replaceChildren();
   $('candidatos').hidden = candidatos.length < 2;
   candidatos.forEach((parcela, indice) => {
-    const opcion = document.createElement('label');
+    const lote = estado.lotes[indice];
+    const opcion = document.createElement('div');
     opcion.className = 'candidato';
+    if (!lote.incluido) opcion.setAttribute('data-excluido', '');
+
+    const seleccionar = document.createElement('label');
+    seleccionar.className = 'candidato-seleccion';
     const radio = document.createElement('input');
     radio.type = 'radio';
     radio.name = 'candidato';
@@ -138,11 +172,26 @@ function dibujarCandidatos() {
     miniatura.setAttribute('aria-hidden', 'true');
     const titulo = document.createElement('span');
     titulo.className = 'candidato-titulo';
-    titulo.textContent = `${parcela.vertices.length} lados`;
+    titulo.textContent = lote.designacion || `Lote ${indice + 1}`;
     const dato = document.createElement('span');
     dato.className = 'candidato-dato';
-    dato.textContent = parcela.superficieCalculadaTexto;
-    opcion.append(radio, miniatura, titulo, dato);
+    dato.textContent = `${parcela.vertices.length} lados · ${parcela.superficieCalculadaTexto}`;
+    seleccionar.append(radio, miniatura, titulo, dato);
+
+    const incluir = document.createElement('label');
+    incluir.className = 'candidato-incluir';
+    const check = document.createElement('input');
+    check.type = 'checkbox';
+    check.checked = lote.incluido;
+    check.addEventListener('change', () => {
+      lote.incluido = check.checked;
+      opcion.toggleAttribute('data-excluido', !lote.incluido);
+      actualizarBotonGenerar();
+      marcarDesactualizado();
+    });
+    incluir.append(check, 'Incluir');
+
+    opcion.append(seleccionar, incluir);
     lista.append(opcion);
   });
 }
@@ -150,22 +199,20 @@ function dibujarCandidatos() {
 function elegirCandidato(indice) {
   estado.indice = indice;
   const parcela = candidato();
-  estado.linderos = parcela.lados.map((lado) => lado.lindero ?? '');
-  estado.textoGenerado = null;
-  $('resultado').hidden = true;
-  $('confirmar-errores').checked = false;
+  const lote = loteActual();
+  estado.linderos = lote.linderos;
+  $('designacion').value = lote.designacion;
+  $('confirmar-errores').checked = lote.confirmarErrores;
   $('confirmar-errores').removeAttribute('aria-invalid');
-
-  const designacion = $('designacion');
-  if (parcela.designacion && !designacion.dataset.editada) {
-    designacion.value = `LOTE ${parcela.designacion}`;
-  }
+  const radio = formulario.querySelector(`input[name="candidato"][value="${indice}"]`)
+    ?? document.querySelector(`input[name="candidato"][value="${indice}"]`);
+  if (radio) radio.checked = true;
 
   const selector = $('vertice-inicial');
   selector.replaceChildren(
     ...parcela.vertices.map((vertice) => new Option(vertice.nombre, vertice.nombre)),
   );
-  selector.value = parcela.vertices[0].nombre;
+  selector.value = lote.verticeInicial;
 
   dibujarPlano();
   dibujarSuperficies();
@@ -378,6 +425,7 @@ function celda(texto, rotulo, clase) {
 }
 
 $('vertice-inicial').addEventListener('change', () => {
+  if (estado.analisis) loteActual().verticeInicial = $('vertice-inicial').value;
   dibujarPlano();
   dibujarLados();
   marcarDesactualizado();
@@ -535,29 +583,95 @@ for (const radio of formulario.querySelectorAll('input[name="formatoAngulo"]')) 
 }
 
 $('designacion').addEventListener('input', (evento) => {
-  evento.target.dataset.editada = 'true';
+  if (!estado.analisis) return;
+  const valor = evento.target.value;
+  loteActual().designacion = valor;
+  const tarjeta = $('candidatos-lista').children[estado.indice];
+  const titulo = tarjeta?.querySelector('.candidato-titulo');
+  if (titulo) titulo.textContent = valor.trim() || `Lote ${estado.indice + 1}`;
+});
+
+$('confirmar-errores').addEventListener('change', (evento) => {
+  if (estado.analisis) loteActual().confirmarErrores = evento.target.checked;
 });
 
 formulario.addEventListener('input', (evento) => {
   if (!evento.target.closest('.tabla-lados')) marcarDesactualizado();
 });
 
+function validarLotesIncluidos() {
+  const incluidos = lotesIncluidos();
+  if (incluidos.length === 0) {
+    mostrarError('Elegí al menos un lote para generar la descripción.');
+    return false;
+  }
+  if (!validarFormulario()) return false;
+  for (const indice of incluidos) {
+    if (indice === estado.indice) continue;
+    const lote = estado.lotes[indice];
+    const parcela = estado.analisis.candidatos[indice];
+    const tieneErrores = (parcela.alertas ?? []).some((alerta) => alerta.severidad === 'ERROR');
+    if (!lote.designacion.trim() || (tieneErrores && !lote.confirmarErrores)) {
+      elegirCandidato(indice);
+      validarFormulario();
+      return false;
+    }
+  }
+  return true;
+}
+
+function mostrarDescripciones(descripciones) {
+  const contenedor = $('texto');
+  contenedor.replaceChildren();
+  if (descripciones.length === 1) {
+    const parrafo = document.createElement('p');
+    parrafo.className = 'texto-descripcion';
+    parrafo.textContent = descripciones[0].texto;
+    contenedor.append(parrafo);
+    estado.textoGenerado = descripciones[0].texto;
+  } else {
+    for (const item of descripciones) {
+      const bloque = document.createElement('article');
+      bloque.className = 'resultado-lote';
+      const titulo = document.createElement('h3');
+      titulo.className = 'resultado-lote-titulo';
+      titulo.textContent = item.titulo;
+      const parrafo = document.createElement('p');
+      parrafo.className = 'texto-descripcion';
+      parrafo.textContent = item.texto;
+      bloque.append(titulo, parrafo);
+      contenedor.append(bloque);
+    }
+    estado.textoGenerado = descripciones.map((item) => `${item.titulo}\n${item.texto}`).join('\n\n');
+  }
+}
+
 formulario.addEventListener('submit', async (evento) => {
   evento.preventDefault();
   ocultarError();
-  if (!validarFormulario()) return;
+  if (!validarLotesIncluidos()) return;
   const boton = $('generar');
   boton.disabled = true;
   boton.textContent = 'Generando…';
   try {
-    const respuesta = await fetch(API.descripcion, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(solicitud()),
-    });
-    const { texto } = await leerRespuesta(respuesta);
-    estado.textoGenerado = texto;
-    $('texto').textContent = texto;
+    const incluidos = lotesIncluidos();
+    if (incluidos.length === 1) {
+      const respuesta = await fetch(API.descripcion, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(solicitud(incluidos[0])),
+      });
+      const { texto } = await leerRespuesta(respuesta);
+      mostrarDescripciones([{ titulo: estado.lotes[incluidos[0]].designacion.trim(), texto }]);
+    } else {
+      const respuesta = await fetch(API.lotes, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(solicitudLotes(incluidos)),
+      });
+      const descripciones = await leerRespuesta(respuesta);
+      mostrarDescripciones(descripciones);
+    }
     $('resultado').hidden = false;
     $('resultado').removeAttribute('data-desactualizado');
     $('desactualizado').hidden = true;
@@ -567,46 +681,64 @@ formulario.addEventListener('submit', async (evento) => {
     mostrarError(error.message);
   } finally {
     boton.disabled = false;
-    boton.textContent = 'Generar descripción';
+    actualizarBotonGenerar();
   }
 });
 
-function solicitud() {
-  const parcela = candidato();
+function encabezadoPara(designacion) {
   const tipoLote = tipoLoteSeleccionado();
   const jurisdiccion = $('jurisdiccion').value.trim().toUpperCase() || null;
-  const encabezado =
-    tipoLote === 'URBANO'
-      ? {
-          tipoLote,
-          departamento: $('departamento').value.trim().toUpperCase(),
-          pedania: $('pedania').value.trim().toUpperCase(),
-          tipoJurisdiccion: jurisdiccion ? $('tipo-jurisdiccion').value : null,
-          jurisdiccion,
-          calle: $('calle').value.trim(),
-          manzanaOficial: $('manzana-oficial').value.trim().toUpperCase() || null,
-          designacion: $('designacion').value.trim(),
-        }
-      : {
-          tipoLote,
-          departamento: $('departamento').value.trim().toUpperCase(),
-          pedania: $('pedania').value.trim().toUpperCase(),
-          lugar: $('lugar').value.trim().toUpperCase() || null,
-          designacion: $('designacion').value.trim(),
-        };
+  return tipoLote === 'URBANO'
+    ? {
+        tipoLote,
+        departamento: $('departamento').value.trim().toUpperCase(),
+        pedania: $('pedania').value.trim().toUpperCase(),
+        tipoJurisdiccion: jurisdiccion ? $('tipo-jurisdiccion').value : null,
+        jurisdiccion,
+        calle: $('calle').value.trim(),
+        manzanaOficial: $('manzana-oficial').value.trim().toUpperCase() || null,
+        designacion: designacion.trim(),
+      }
+    : {
+        tipoLote,
+        departamento: $('departamento').value.trim().toUpperCase(),
+        pedania: $('pedania').value.trim().toUpperCase(),
+        lugar: $('lugar').value.trim().toUpperCase() || null,
+        designacion: designacion.trim(),
+      };
+}
+
+function parcelaEntrada(indice) {
+  const parcela = estado.analisis.candidatos[indice];
+  const lote = estado.lotes[indice];
   return {
-    parcela: {
-      encabezado,
-      vertices: parcela.vertices,
-      linderos: estado.linderos.map((lindero) => lindero.trim() || null),
-      verticeInicial: $('vertice-inicial').value,
-      superficieDeclarada: parcela.superficieDeclarada,
-    },
-    opciones: {
-      rumboEnTodosLosLados: $('rumbo-en-todos').checked,
-      agruparLinderos: $('agrupar').checked,
-      formatoAngulo: formatoAnguloSeleccionado(),
-    },
+    encabezado: encabezadoPara(lote.designacion),
+    vertices: parcela.vertices,
+    linderos: lote.linderos.map((lindero) => lindero.trim() || null),
+    verticeInicial: lote.verticeInicial,
+    superficieDeclarada: parcela.superficieDeclarada,
+  };
+}
+
+function opcionesSeleccionadas() {
+  return {
+    rumboEnTodosLosLados: $('rumbo-en-todos').checked,
+    agruparLinderos: $('agrupar').checked,
+    formatoAngulo: formatoAnguloSeleccionado(),
+  };
+}
+
+function solicitud(indice = estado.indice) {
+  return {
+    parcela: parcelaEntrada(indice),
+    opciones: opcionesSeleccionadas(),
+  };
+}
+
+function solicitudLotes(indices) {
+  return {
+    parcelas: indices.map(parcelaEntrada),
+    opciones: opcionesSeleccionadas(),
   };
 }
 
@@ -625,7 +757,7 @@ $('copiar').addEventListener('click', async (evento) => {
   const aviso = $('copiar-aviso');
   let mensaje;
   try {
-    await navigator.clipboard.writeText($('texto').textContent);
+    await navigator.clipboard.writeText(estado.textoGenerado ?? $('texto').textContent);
     mensaje = 'Texto copiado';
   } catch {
     mensaje = 'No se pudo copiar: seleccioná el texto y usá Ctrl+C';
@@ -647,14 +779,13 @@ $('descargar').addEventListener('click', async (evento) => {
   const boton = evento.currentTarget;
   if (boton.getAttribute('aria-disabled') === 'true') return;
   ocultarError();
-  if (!validarFormulario()) return;
+  if (!validarLotesIncluidos()) return;
   boton.setAttribute('aria-disabled', 'true');
   try {
-    const { parcela, opciones } = solicitud();
     const respuesta = await fetch(API.word, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ parcelas: [parcela], opciones }),
+      body: JSON.stringify(solicitudLotes(lotesIncluidos())),
     });
     if (!respuesta.ok) await leerRespuesta(respuesta);
     const archivo = await respuesta.blob();

@@ -2,6 +2,7 @@ package com.chiaramadera.descriptorparcelas.aplicacion;
 
 import com.chiaramadera.descriptorparcelas.aplicacion.puertos.LectorDePlano;
 import com.chiaramadera.descriptorparcelas.dominio.deteccion.Candidato;
+import com.chiaramadera.descriptorparcelas.dominio.deteccion.DetectorDeLinderosVecinos;
 import com.chiaramadera.descriptorparcelas.dominio.deteccion.DetectorDeParcelas;
 import com.chiaramadera.descriptorparcelas.dominio.deteccion.ResultadoDeteccion;
 import com.chiaramadera.descriptorparcelas.dominio.dibujo.Dibujo;
@@ -28,15 +29,21 @@ public final class AnalizarPlano {
     private final DetectorDeParcelas detector;
     private final CalculadoraGeometrica calculadora;
     private final ValidadorDeParcela validador;
+    private final DetectorDeLinderosVecinos linderosVecinos;
 
     /** Con el detector, la calculadora y el validador con sus tolerancias por defecto. */
     public AnalizarPlano(List<LectorDePlano> lectores) {
-        this(lectores, new DetectorDeParcelas(), new CalculadoraGeometrica(), new ValidadorDeParcela());
+        this(
+                lectores,
+                new DetectorDeParcelas(),
+                new CalculadoraGeometrica(),
+                new ValidadorDeParcela(),
+                new DetectorDeLinderosVecinos());
     }
 
     /** @throws IllegalArgumentException si no hay ningún lector */
     public AnalizarPlano(List<LectorDePlano> lectores, DetectorDeParcelas detector, CalculadoraGeometrica calculadora) {
-        this(lectores, detector, calculadora, new ValidadorDeParcela());
+        this(lectores, detector, calculadora, new ValidadorDeParcela(), new DetectorDeLinderosVecinos());
     }
 
     /** @throws IllegalArgumentException si no hay ningún lector */
@@ -45,6 +52,16 @@ public final class AnalizarPlano {
             DetectorDeParcelas detector,
             CalculadoraGeometrica calculadora,
             ValidadorDeParcela validador) {
+        this(lectores, detector, calculadora, validador, new DetectorDeLinderosVecinos());
+    }
+
+    /** @throws IllegalArgumentException si no hay ningún lector */
+    public AnalizarPlano(
+            List<LectorDePlano> lectores,
+            DetectorDeParcelas detector,
+            CalculadoraGeometrica calculadora,
+            ValidadorDeParcela validador,
+            DetectorDeLinderosVecinos linderosVecinos) {
         if (lectores.isEmpty()) {
             throw new IllegalArgumentException("Hace falta al menos un lector de planos");
         }
@@ -52,6 +69,7 @@ public final class AnalizarPlano {
         this.detector = Objects.requireNonNull(detector);
         this.calculadora = Objects.requireNonNull(calculadora);
         this.validador = Objects.requireNonNull(validador);
+        this.linderosVecinos = Objects.requireNonNull(linderosVecinos);
     }
 
     /**
@@ -78,7 +96,24 @@ public final class AnalizarPlano {
                 parcelas.add(parcela);
             }
         }
-        return new AnalisisDePlano(parcelas, avisos);
+        return new AnalisisDePlano(completarLinderosEntreVecinos(parcelas), avisos);
+    }
+
+    private List<ParcelaDetectada> completarLinderosEntreVecinos(List<ParcelaDetectada> parcelas) {
+        if (parcelas.size() < 2) {
+            return parcelas;
+        }
+        List<DetectorDeLinderosVecinos.Lote> lotes = parcelas.stream()
+                .map(p -> new DetectorDeLinderosVecinos.Lote(p.parcela(), p.designacion()))
+                .toList();
+        List<Parcela> conVecinos = linderosVecinos.completarLinderos(lotes);
+        List<ParcelaDetectada> actualizadas = new ArrayList<>(parcelas.size());
+        for (int i = 0; i < parcelas.size(); i++) {
+            ParcelaDetectada original = parcelas.get(i);
+            actualizadas.add(new ParcelaDetectada(
+                    conVecinos.get(i), original.designacion(), original.avisos(), original.alertas()));
+        }
+        return actualizadas;
     }
 
     /**
