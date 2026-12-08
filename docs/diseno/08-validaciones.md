@@ -10,10 +10,12 @@ El paquete `dominio.validacion` implementa las reglas sobre una `Parcela` sin de
 |--------|-------|------------------------|-----------|--------------|
 | V-01 | Suma de ángulos interiores igual a `(n − 2) × 180°` | 5” | `ERROR` | Análisis y validación completa |
 | V-02 | Superficie calculada igual a la escrita en el plano (si figura) | 1 m² | `ERROR` | Análisis y validación completa |
+| V-03 | Medidas escritas en el plano (`A-B=1500.09`) iguales a las calculadas | 0.01 m | `ADVERTENCIA` | Análisis del plano |
+| V-04 | Ángulos escritos dentro del polígono (`90°15'52"` o `70º42'`) iguales a los calculados | 2” | `ADVERTENCIA` | Análisis del plano |
 | V-07 | Todos los lados tienen lindero cargado | — | `ADVERTENCIA` | Validación completa (y en vivo en la pantalla) |
 | V-08 | El polígono no se cruza a sí mismo | — | `ERROR` | Análisis y validación completa |
 
-La regla V-06 (nombres de vértice únicos) se garantiza al construir `Parcela`; en `AnalizarPlano`, los polígonos con vértices repetidos se descartan con aviso. Las reglas V-03 y V-04 (cotas escritas en el plano) quedan para cuando el lector extraiga cotas de lados y ángulos; V-05 corresponde a verificación de descripciones existentes (v2, HU-11).
+La regla V-06 (nombres de vértice únicos) se garantiza al construir `Parcela`; en `AnalizarPlano`, los polígonos con vértices repetidos se descartan con aviso. V-05 corresponde a verificación de descripciones existentes (v2, HU-11).
 
 ## Clases principales
 
