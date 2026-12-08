@@ -52,7 +52,7 @@ En el vértice V, con P el anterior y N el siguiente:
 α = 360° − (az(V→P) − az(V→N)) mod 360°   si es antihorario
 ```
 
-Se redondea al segundo y se escribe `90º07’22”` (minutos y segundos con 2 dígitos). Puede ser mayor a 180° en polígonos cóncavos (por ejemplo `269º58’02”`).
+Se redondea al segundo y se escribe `90º07’22”` (minutos y segundos con 2 dígitos), o bien al minuto más cercano (`90º07’`) si el usuario elige grados y minutos. Puede ser mayor a 180° en polígonos cóncavos (por ejemplo `269º58’02”`).
 
 ## RN-06 — Superficie
 
@@ -78,8 +78,8 @@ que se designa como {DESIGNACION}, se describe como parcela de {n} lados que ...
 **Lote urbano:**
 
 ```
-Inmueble ubicado en el Departamento {DEPARTAMENTO}, Pedanía {PEDANIA}, Municipalidad de {MUNICIPALIDAD},
-calle {CALLE}, designado como {DESIGNACION} de la MANZANA OFICIAL {MANZANA_OFICIAL}
+Inmueble ubicado en el Departamento {DEPARTAMENTO}, Pedanía {PEDANIA}[, Municipalidad de {JURISDICCION} | , Comuna de {JURISDICCION}],
+calle {CALLE}, designado como {DESIGNACION}[ de la MANZANA OFICIAL {MANZANA_OFICIAL}]
 que se describe como sigue: PARCELA de {n} lados que ...
 ```
 

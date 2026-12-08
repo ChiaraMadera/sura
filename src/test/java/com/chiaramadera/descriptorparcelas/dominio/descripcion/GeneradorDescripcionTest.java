@@ -4,10 +4,12 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.chiaramadera.descriptorparcelas.dominio.geometria.CalculadoraGeometrica;
+import com.chiaramadera.descriptorparcelas.dominio.modelo.Angulo;
 import com.chiaramadera.descriptorparcelas.dominio.modelo.DatosEncabezado;
 import com.chiaramadera.descriptorparcelas.dominio.modelo.Lado;
 import com.chiaramadera.descriptorparcelas.dominio.modelo.Origen;
 import com.chiaramadera.descriptorparcelas.dominio.modelo.Parcela;
+import com.chiaramadera.descriptorparcelas.dominio.modelo.TipoJurisdiccion;
 import com.chiaramadera.descriptorparcelas.dominio.modelo.Vertice;
 import java.math.BigDecimal;
 import java.util.ArrayList;
@@ -103,6 +105,57 @@ class GeneradorDescripcionTest {
                         + " Municipalidad de HERNANDO, calle DORREGO s/n, designado como LOTE 102 de la"
                         + " MANZANA OFICIAL 106 que se describe como sigue: PARCELA de 4 lados que ")
                 .doesNotContain("  ", "\n", "\r", "\t");
+    }
+
+    @Test
+    void redactaElEncabezadoUrbanoConComunaYPermiteOmitirJurisdiccionYManzanaOficial() {
+        Parcela conComuna = rectangulo()
+                .conEncabezado(DatosEncabezado.urbano(
+                        "PUNILLA",
+                        "SAN ROQUE",
+                        TipoJurisdiccion.COMUNA,
+                        "SAN ANTONIO",
+                        "DORREGO s/n",
+                        "106",
+                        "LOTE 102"));
+        Parcela sinOpcionales = rectangulo()
+                .conEncabezado(DatosEncabezado.urbano(
+                        "TERCERO ARRIBA", "PUNTA DEL AGUA", null, "DORREGO s/n", null, "LOTE 102"));
+
+        assertThat(generador.generar(conComuna))
+                .startsWith("Inmueble ubicado en el Departamento PUNILLA, Pedanía SAN ROQUE, Comuna de SAN ANTONIO,"
+                        + " calle DORREGO s/n, designado como LOTE 102 de la MANZANA OFICIAL 106 que se describe como"
+                        + " sigue: PARCELA de 4 lados que ");
+        assertThat(generador.generar(sinOpcionales))
+                .startsWith("Inmueble ubicado en el Departamento TERCERO ARRIBA, Pedanía PUNTA DEL AGUA, calle"
+                        + " DORREGO s/n, designado como LOTE 102 que se describe como sigue: PARCELA de 4 lados que ")
+                .doesNotContain("Municipalidad", "Comuna", "MANZANA OFICIAL");
+    }
+
+    @Test
+    void puedeEscribirLosAngulosEnGradosYMinutos() {
+        Parcela base = rectangulo();
+        Parcela conSegundos = new Parcela(
+                base.encabezado(),
+                base.vertices(),
+                List.of(
+                        Angulo.deGms(89, 59, 45),
+                        Angulo.deGms(90, 2, 20),
+                        Angulo.deGms(90, 2, 35),
+                        Angulo.deGms(89, 55, 20)),
+                base.lados(),
+                base.superficieCalculada(),
+                null);
+
+        String texto =
+                generador.generar(conSegundos, new OpcionesDescripcion(true, true, FormatoAngulo.GRADOS_MINUTOS));
+
+        assertThat(texto)
+                .contains("; desde el vértice B con rumbo sud y ángulo de 90º02’ hasta el vértice C")
+                .contains("; desde el vértice C con rumbo oeste y ángulo de 90º03’ hasta el vértice D")
+                .contains("; desde el vértice D con rumbo norte y ángulo de 89º55’ hasta el vértice inicial A")
+                .contains("cerrando la figura con un ángulo de 90º00’, mide")
+                .doesNotContain("”");
     }
 
     @Test

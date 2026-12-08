@@ -9,6 +9,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 class AnguloTest {
@@ -119,5 +120,29 @@ class AnguloTest {
 
         assertThat(Angulo.parse(valido)).hasToString("90º02’20”");
         assertThatThrownBy(() -> Angulo.parse(invalido)).isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @ParameterizedTest
+    @CsvSource(
+            delimiterString = " -> ",
+            value = {
+                "90º00’00” -> 90º00’",
+                "90º02’29” -> 90º02’",
+                "90º02’30” -> 90º03’",
+                "89º59’29” -> 89º59’",
+                "89º59’30” -> 90º00’",
+                "269º59’45” -> 270º00’",
+                "5º03’07” -> 5º03’"
+            })
+    void formateaEnGradosYMinutosRedondeandoAlMinutoMasCercano(String gms, String esperado) {
+        Angulo angulo = Angulo.parse(gms);
+
+        assertThat(angulo.enGradosYMinutos()).isEqualTo(esperado);
+    }
+
+    @Test
+    void enGradosYMinutosNoEscribeCeroNegativo() {
+        assertThat(new Angulo(-10).enGradosYMinutos()).isEqualTo("0º00’");
+        assertThat(new Angulo(-30).enGradosYMinutos()).isEqualTo("-0º01’");
     }
 }

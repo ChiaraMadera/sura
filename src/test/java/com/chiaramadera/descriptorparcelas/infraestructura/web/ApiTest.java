@@ -143,7 +143,8 @@ class ApiTest {
                     "tipoLote": "URBANO",
                     "departamento": "TERCERO ARRIBA",
                     "pedania": "PUNTA DEL AGUA",
-                    "municipalidad": "HERNANDO",
+                    "tipoJurisdiccion": "MUNICIPALIDAD",
+                    "jurisdiccion": "HERNANDO",
                     "calle": "DORREGO s/n",
                     "manzanaOficial": "106",
                     "designacion": "LOTE 102"
@@ -169,16 +170,47 @@ class ApiTest {
     }
 
     @Test
-    void rechazaUnLoteUrbanoSinMunicipalidad() throws Exception {
-        String sinMunicipalidad =
+    void generaUnaDescripcionDeLoteUrbanoConComunaYSinManzanaOficial() throws Exception {
+        String loteUrbano =
+                """
+                {
+                  "encabezado": {
+                    "tipoLote": "URBANO",
+                    "departamento": "PUNILLA",
+                    "pedania": "SAN ROQUE",
+                    "tipoJurisdiccion": "COMUNA",
+                    "jurisdiccion": "SAN ANTONIO",
+                    "calle": "DORREGO s/n",
+                    "designacion": "LOTE 102"
+                  },
+                  "vertices": [
+                    {"nombre": "A", "x": 0, "y": 30},
+                    {"nombre": "B", "x": 20, "y": 30},
+                    {"nombre": "C", "x": 20, "y": 0},
+                    {"nombre": "D", "x": 0, "y": 0}
+                  ]
+                }
+                """;
+
+        mvc.perform(post("/api/descripciones")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"parcela\": " + loteUrbano + "}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.texto")
+                        .value(startsWith("Inmueble ubicado en el Departamento PUNILLA, Pedanía SAN ROQUE,"
+                                + " Comuna de SAN ANTONIO, calle DORREGO s/n, designado como LOTE 102"
+                                + " que se describe como sigue: PARCELA de 4 lados que")));
+    }
+
+    @Test
+    void rechazaUnLoteUrbanoSinCalle() throws Exception {
+        String sinCalle =
                 """
                 {
                   "encabezado": {
                     "tipoLote": "URBANO",
                     "departamento": "TERCERO ARRIBA",
                     "pedania": "PUNTA DEL AGUA",
-                    "calle": "DORREGO s/n",
-                    "manzanaOficial": "106",
                     "designacion": "LOTE 102"
                   },
                   "vertices": [
@@ -191,10 +223,10 @@ class ApiTest {
 
         mvc.perform(post("/api/descripciones")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"parcela\": " + sinMunicipalidad + "}"))
+                        .content("{\"parcela\": " + sinCalle + "}"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.error").value("DATOS_INVALIDOS"))
-                .andExpect(jsonPath("$.mensaje").value("Falta completar: municipalidad"));
+                .andExpect(jsonPath("$.mensaje").value("Falta completar: calle"));
     }
 
     @Test
@@ -203,10 +235,14 @@ class ApiTest {
 
         mvc.perform(post("/api/descripciones")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"parcela\": " + parcela + ", \"opciones\": {\"rumboEnTodosLosLados\": false}}"))
+                        .content("{\"parcela\": "
+                                + parcela
+                                + ", \"opciones\": {\"rumboEnTodosLosLados\": false, \"formatoAngulo\":"
+                                + " \"GRADOS_MINUTOS\"}}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.texto").value(containsString("partiendo del vértice C con rumbo oeste")))
-                .andExpect(jsonPath("$.texto").value(containsString("; desde el vértice D con ángulo de 90º00’00”")));
+                .andExpect(jsonPath("$.texto").value(containsString("; desde el vértice D con ángulo de 90º00’")))
+                .andExpect(jsonPath("$.texto").value(containsString("cerrando la figura con un ángulo de 90º00’,")));
     }
 
     @Test
