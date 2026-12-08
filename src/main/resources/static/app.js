@@ -297,7 +297,11 @@ function dibujarLados() {
 
     const medida = celda(`${metros(lado.medida)} m`, 'Medida', 'numero calculado');
     const rumbo = celda(lado.rumbo, 'Rumbo', 'calculado');
-    const angulo = celda(parcela.angulos[indice], `Ángulo en ${lado.desde}`, 'numero calculado');
+    const angulo = celda(
+      formatearAngulo(parcela.angulos[indice], formatoAnguloSeleccionado()),
+      `Ángulo en ${lado.desde}`,
+      'numero calculado',
+    );
     if (posicion === 0) {
       // El ángulo del vértice inicial va al final del texto: "cerrando la figura con un ángulo de…".
       const nota = document.createElement('span');
@@ -449,13 +453,29 @@ function tipoLoteSeleccionado() {
   return formulario.elements.tipoLote.value;
 }
 
+function formatoAnguloSeleccionado() {
+  return formulario.elements.formatoAngulo.value;
+}
+
+function formatearAngulo(textoGms, formato) {
+  if (formato !== 'GRADOS_MINUTOS') return textoGms;
+  const partes = textoGms.match(/^(-?)(\d+)º(\d{2})’(\d{2})”$/);
+  if (!partes) return textoGms;
+  const [, signo, grados, minutos, segundos] = partes;
+  const totalSegundos = Number(grados) * 3600 + Number(minutos) * 60 + Number(segundos);
+  const totalMinutos = Math.floor((totalSegundos + 30) / 60);
+  const g = Math.floor(totalMinutos / 60);
+  const m = String(totalMinutos % 60).padStart(2, '0');
+  return `${signo && totalMinutos > 0 ? '-' : ''}${g}º${m}’`;
+}
+
 function actualizarCamposTipoLote() {
   const tipo = tipoLoteSeleccionado();
   const esUrbano = tipo === 'URBANO';
   for (const grupo of formulario.querySelectorAll('[data-tipo]')) {
     const oculto = grupo.dataset.tipo !== tipo;
     grupo.hidden = oculto;
-    for (const campo of grupo.querySelectorAll('input')) {
+    for (const campo of grupo.querySelectorAll('input, select')) {
       campo.disabled = oculto;
       if (oculto && campo.dataset.error) {
         campo.removeAttribute('aria-invalid');
@@ -471,13 +491,20 @@ function actualizarCamposTipoLote() {
     ? 'Como va en el texto: LOTE 102.'
     : 'Como va en el texto: LOTE 9999-0001.';
   $('inmueble-ayuda').textContent = esUrbano
-    ? 'Departamento, pedanía y municipalidad se escriben en mayúsculas, como en las descripciones del Estudio.'
+    ? 'Departamento, pedanía, municipalidad/comuna y manzana oficial se escriben en mayúsculas, como en las descripciones del Estudio.'
     : 'Departamento, pedanía y lugar se escriben en mayúsculas, como en las descripciones del Estudio.';
 }
 
 for (const radio of formulario.querySelectorAll('input[name="tipoLote"]')) {
   radio.addEventListener('change', () => {
     actualizarCamposTipoLote();
+    marcarDesactualizado();
+  });
+}
+
+for (const radio of formulario.querySelectorAll('input[name="formatoAngulo"]')) {
+  radio.addEventListener('change', () => {
+    if (estado.analisis) dibujarLados();
     marcarDesactualizado();
   });
 }
@@ -522,15 +549,17 @@ formulario.addEventListener('submit', async (evento) => {
 function solicitud() {
   const parcela = candidato();
   const tipoLote = tipoLoteSeleccionado();
+  const jurisdiccion = $('jurisdiccion').value.trim().toUpperCase() || null;
   const encabezado =
     tipoLote === 'URBANO'
       ? {
           tipoLote,
           departamento: $('departamento').value.trim().toUpperCase(),
           pedania: $('pedania').value.trim().toUpperCase(),
-          municipalidad: $('municipalidad').value.trim().toUpperCase(),
+          tipoJurisdiccion: jurisdiccion ? $('tipo-jurisdiccion').value : null,
+          jurisdiccion,
           calle: $('calle').value.trim(),
-          manzanaOficial: $('manzana-oficial').value.trim().toUpperCase(),
+          manzanaOficial: $('manzana-oficial').value.trim().toUpperCase() || null,
           designacion: $('designacion').value.trim(),
         }
       : {
@@ -551,6 +580,7 @@ function solicitud() {
     opciones: {
       rumboEnTodosLosLados: $('rumbo-en-todos').checked,
       agruparLinderos: $('agrupar').checked,
+      formatoAngulo: formatoAnguloSeleccionado(),
     },
   };
 }

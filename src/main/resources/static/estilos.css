@@ -895,9 +895,19 @@ textarea {
 #departamento,
 #pedania,
 #lugar,
-#municipalidad,
+#jurisdiccion,
 #manzana-oficial {
   text-transform: uppercase;
+}
+
+.campo-jurisdiccion {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--e-2);
+}
+
+.campo-jurisdiccion select {
+  inline-size: auto;
 }
 
 .tipo-lote {
@@ -1131,6 +1141,19 @@ textarea[aria-invalid="true"] ~ .campo-error {
   inline-size: 1.25rem;
   block-size: 1.25rem;
   margin: 0;
+}
+
+.opcion-grupo {
+  display: grid;
+  gap: var(--e-2);
+  justify-items: start;
+  margin: var(--e-2) 0 0;
+  padding: 0;
+  border: 0;
+}
+
+.opcion-grupo legend {
+  padding: 0;
 }
 
 .acciones {
