@@ -5,6 +5,8 @@ import com.chiaramadera.descriptorparcelas.aplicacion.ExportarDescripcion;
 import com.chiaramadera.descriptorparcelas.aplicacion.GenerarDescripcion;
 import com.chiaramadera.descriptorparcelas.aplicacion.puertos.ExportadorDeDescripcion;
 import com.chiaramadera.descriptorparcelas.aplicacion.puertos.LectorDePlano;
+import com.chiaramadera.descriptorparcelas.dominio.descripcion.GeneradorDescripcion;
+import com.chiaramadera.descriptorparcelas.dominio.geometria.CalculadoraGeometrica;
 import com.chiaramadera.descriptorparcelas.infraestructura.docx.ExportadorDocx;
 import com.chiaramadera.descriptorparcelas.infraestructura.dwg.ConversorOda;
 import com.chiaramadera.descriptorparcelas.infraestructura.dwg.LectorDePlanoDwg;
@@ -13,6 +15,7 @@ import com.chiaramadera.descriptorparcelas.infraestructura.dxf.LectorDePlanoDxf;
 import java.lang.System.Logger.Level;
 import java.util.List;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -21,6 +24,7 @@ import org.springframework.context.annotation.Configuration;
  * (ADR-0006): sus clases son Java común y se conectan acá.
  */
 @Configuration(proxyBeanMethods = false)
+@EnableConfigurationProperties(PropiedadesDePlantilla.class)
 public class ConfiguracionDeCasosDeUso {
 
     private static final System.Logger LOG = System.getLogger(ConfiguracionDeCasosDeUso.class.getName());
@@ -65,12 +69,17 @@ public class ConfiguracionDeCasosDeUso {
     }
 
     @Bean
-    GenerarDescripcion generarDescripcion() {
-        return new GenerarDescripcion();
+    GeneradorDescripcion generadorDescripcion(PropiedadesDePlantilla propiedadesDePlantilla) {
+        return new GeneradorDescripcion(propiedadesDePlantilla.aPlantilla());
     }
 
     @Bean
-    ExportarDescripcion exportarDescripcion(ExportadorDeDescripcion exportador) {
-        return new ExportarDescripcion(exportador);
+    GenerarDescripcion generarDescripcion(GeneradorDescripcion generador) {
+        return new GenerarDescripcion(new CalculadoraGeometrica(), generador);
+    }
+
+    @Bean
+    ExportarDescripcion exportarDescripcion(GeneradorDescripcion generador, ExportadorDeDescripcion exportador) {
+        return new ExportarDescripcion(new CalculadoraGeometrica(), generador, exportador);
     }
 }
