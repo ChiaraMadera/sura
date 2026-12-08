@@ -153,6 +153,8 @@ function elegirCandidato(indice) {
   estado.linderos = parcela.lados.map((lado) => lado.lindero ?? '');
   estado.textoGenerado = null;
   $('resultado').hidden = true;
+  $('confirmar-errores').checked = false;
+  $('confirmar-errores').removeAttribute('aria-invalid');
 
   const designacion = $('designacion');
   if (parcela.designacion && !designacion.dataset.editada) {
@@ -385,7 +387,30 @@ $('vertice-inicial').addEventListener('change', () => {
 
 function actualizarAvisos() {
   const parcela = candidato();
-  const avisos = [...estado.analisis.avisos, ...parcela.avisos];
+  const alertas = parcela.alertas ?? [];
+  const errores = alertas.filter((alerta) => alerta.severidad === 'ERROR').map((alerta) => alerta.mensaje);
+  const advertencias = alertas.filter((alerta) => alerta.severidad === 'ADVERTENCIA').map((alerta) => alerta.mensaje);
+
+  $('errores-validacion').hidden = errores.length === 0;
+  $('errores-validacion-lista').replaceChildren(
+    ...errores.map((error) => {
+      const item = document.createElement('li');
+      item.textContent = error;
+      return item;
+    }),
+  );
+
+  const hayErrores = errores.length > 0;
+  $('confirmacion-errores').hidden = !hayErrores;
+  const confirmar = $('confirmar-errores');
+  confirmar.disabled = !hayErrores;
+  confirmar.required = hayErrores;
+  if (!hayErrores) {
+    confirmar.checked = false;
+    sincronizarError(confirmar, true);
+  }
+
+  const avisos = [...estado.analisis.avisos, ...parcela.avisos, ...advertencias];
   const sinLindero = estado.linderos.filter((lindero) => !lindero.trim()).length;
   if (sinLindero > 0) {
     avisos.push(
