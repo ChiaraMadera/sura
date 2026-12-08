@@ -72,6 +72,7 @@ class ApiTest {
                 .andExpect(jsonPath("$.candidatos[0].superficieCalculada").value(425475.55))
                 .andExpect(jsonPath("$.candidatos[0].superficieCalculadaTexto").value("42Has 5475.55m2"))
                 .andExpect(jsonPath("$.candidatos[0].designacion").value("9999-0001"))
+                .andExpect(jsonPath("$.candidatos[0].alertas.length()").value(0))
                 .andExpect(jsonPath("$.avisos.length()").value(0));
     }
 
