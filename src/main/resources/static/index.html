@@ -173,6 +173,11 @@
                 </div>
               </div>
 
+              <div class="avisos avisos-error" id="errores-validacion" role="alert" hidden>
+                <svg class="icono" aria-hidden="true"><use href="#i-error"/></svg>
+                <ul id="errores-validacion-lista"></ul>
+              </div>
+
               <div class="avisos" id="avisos" hidden>
                 <svg class="icono" aria-hidden="true"><use href="#i-aviso"/></svg>
                 <ul id="avisos-lista"></ul>
@@ -217,6 +222,13 @@
                     </label>
                   </div>
                 </fieldset>
+              </div>
+              <div class="confirmacion-errores" id="confirmacion-errores" hidden>
+                <label class="opcion">
+                  <input type="checkbox" id="confirmar-errores" disabled data-error="confirmar-errores-error">
+                  Entiendo los errores de validación y quiero generar la descripción igual
+                </label>
+                <p class="campo-error" id="confirmar-errores-error">Confirmá que revisaste los errores de validación antes de generar.</p>
               </div>
               <div class="acciones">
                 <button type="submit" class="boton boton-principal" id="generar">Generar descripción</button>

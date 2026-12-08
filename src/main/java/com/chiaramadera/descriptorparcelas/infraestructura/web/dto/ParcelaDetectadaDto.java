@@ -25,7 +25,8 @@ public record ParcelaDetectadaDto(
         BigDecimal superficieCalculada,
         String superficieCalculadaTexto,
         @Nullable BigDecimal superficieDeclarada,
-        List<String> avisos) {
+        List<String> avisos,
+        List<AlertaValidacionDto> alertas) {
 
     public static ParcelaDetectadaDto de(ParcelaDetectada detectada) {
         Parcela parcela = detectada.parcela();
@@ -37,6 +38,7 @@ public record ParcelaDetectadaDto(
                 parcela.superficieCalculada(),
                 FormatoSuperficie.formatear(parcela.superficieCalculada()),
                 parcela.superficieDeclarada(),
-                detectada.avisos());
+                detectada.avisos(),
+                detectada.alertas().stream().map(AlertaValidacionDto::de).toList());
     }
 }

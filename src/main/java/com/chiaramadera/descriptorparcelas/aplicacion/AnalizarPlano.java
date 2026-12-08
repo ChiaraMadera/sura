@@ -7,6 +7,8 @@ import com.chiaramadera.descriptorparcelas.dominio.deteccion.ResultadoDeteccion;
 import com.chiaramadera.descriptorparcelas.dominio.dibujo.Dibujo;
 import com.chiaramadera.descriptorparcelas.dominio.geometria.CalculadoraGeometrica;
 import com.chiaramadera.descriptorparcelas.dominio.modelo.Parcela;
+import com.chiaramadera.descriptorparcelas.dominio.validacion.AlertaValidacion;
+import com.chiaramadera.descriptorparcelas.dominio.validacion.ValidadorDeParcela;
 import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -25,20 +27,31 @@ public final class AnalizarPlano {
     private final List<LectorDePlano> lectores;
     private final DetectorDeParcelas detector;
     private final CalculadoraGeometrica calculadora;
+    private final ValidadorDeParcela validador;
 
-    /** Con el detector y la calculadora con sus tolerancias por defecto. */
+    /** Con el detector, la calculadora y el validador con sus tolerancias por defecto. */
     public AnalizarPlano(List<LectorDePlano> lectores) {
-        this(lectores, new DetectorDeParcelas(), new CalculadoraGeometrica());
+        this(lectores, new DetectorDeParcelas(), new CalculadoraGeometrica(), new ValidadorDeParcela());
     }
 
     /** @throws IllegalArgumentException si no hay ningún lector */
     public AnalizarPlano(List<LectorDePlano> lectores, DetectorDeParcelas detector, CalculadoraGeometrica calculadora) {
+        this(lectores, detector, calculadora, new ValidadorDeParcela());
+    }
+
+    /** @throws IllegalArgumentException si no hay ningún lector */
+    public AnalizarPlano(
+            List<LectorDePlano> lectores,
+            DetectorDeParcelas detector,
+            CalculadoraGeometrica calculadora,
+            ValidadorDeParcela validador) {
         if (lectores.isEmpty()) {
             throw new IllegalArgumentException("Hace falta al menos un lector de planos");
         }
         this.lectores = List.copyOf(lectores);
         this.detector = Objects.requireNonNull(detector);
         this.calculadora = Objects.requireNonNull(calculadora);
+        this.validador = Objects.requireNonNull(validador);
     }
 
     /**
@@ -78,7 +91,8 @@ public final class AnalizarPlano {
         try {
             Parcela parcela =
                     calculadora.construir(null, candidato.vertices(), sinLinderos, candidato.superficieDeclarada());
-            return new ParcelaDetectada(parcela, candidato.designacion(), candidato.avisos());
+            List<AlertaValidacion> alertas = validador.validarGeometria(parcela);
+            return new ParcelaDetectada(parcela, candidato.designacion(), candidato.avisos(), alertas);
         } catch (IllegalArgumentException e) {
             avisos.add(
                     "Se descartó el polígono %s: %s".formatted(String.join("-", candidato.nombres()), e.getMessage()));

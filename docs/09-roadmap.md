@@ -11,7 +11,7 @@ Forma de trabajo acordada con la oficina: entregar una demo básica, que la revi
 | 4 | API y pantalla | HU-04, HU-05, HU-06 | [06](diseno/06-api.md), [07](diseno/07-interfaz.md) | **Demo** para la oficina | Hecho |
 | 5 | Ajustes por devolución de la oficina | según revisión | — | Demo revisada | En curso |
 | 5a | Planos DWG | HU-01 | [03](diseno/03-lectura-dxf.md#planos-dwg), [ADR-0007](adr/0007-dwg-con-oda-file-converter.md) | Subir el DWG sin exportar a DXF | Hecho |
-| 6 | Validaciones | HU-09 | por escribir | v1 | — |
+| 6 | Validaciones | HU-09 | [08](diseno/08-validaciones.md) | v1 | Hecho |
 | 7 | Varios lotes | HU-10 | por escribir | v1 | — |
 | 8 | Instalador | HU-14 | [ADR-0008](adr/0008-instalador-con-jpackage.md), [ADR-0009](adr/0009-paquete-zip-con-java-firmado.md) | v1 instalada en la oficina | En curso |
 | 9 | Verificación | HU-12 | por escribir | v2 | — |

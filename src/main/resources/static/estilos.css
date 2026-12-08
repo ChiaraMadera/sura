@@ -659,6 +659,16 @@ progress.girador::-moz-progress-bar {
   color: var(--aviso-borde);
 }
 
+.avisos-error {
+  background: var(--error-fondo);
+  border-color: var(--error-borde);
+  color: var(--error-texto);
+}
+
+.avisos-error .icono {
+  color: var(--error-borde);
+}
+
 .avisos ul {
   margin: 0;
   padding: 0;
@@ -1154,6 +1164,24 @@ textarea[aria-invalid="true"] ~ .campo-error {
 
 .opcion-grupo legend {
   padding: 0;
+}
+
+.confirmacion-errores {
+  margin-block-start: var(--e-4);
+  padding: var(--e-3) var(--e-4);
+  background: var(--error-fondo);
+  border: 1px solid var(--error-borde);
+  color: var(--error-texto);
+}
+
+.confirmacion-errores .opcion {
+  min-block-size: auto;
+  font-weight: 600;
+}
+
+.confirmacion-errores:has(input[aria-invalid="true"]) .campo-error {
+  display: block;
+  margin-block-start: var(--e-2);
 }
 
 .acciones {

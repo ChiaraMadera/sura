@@ -12,6 +12,8 @@ import com.chiaramadera.descriptorparcelas.dominio.modelo.Angulo;
 import com.chiaramadera.descriptorparcelas.dominio.modelo.Lado;
 import com.chiaramadera.descriptorparcelas.dominio.modelo.Parcela;
 import com.chiaramadera.descriptorparcelas.dominio.modelo.Rumbo;
+import com.chiaramadera.descriptorparcelas.dominio.validacion.AlertaValidacion;
+import com.chiaramadera.descriptorparcelas.dominio.validacion.Severidad;
 import java.io.ByteArrayInputStream;
 import java.io.InputStream;
 import java.util.ArrayList;
@@ -120,6 +122,24 @@ class AnalizarPlanoTest {
         assertThat(analisis.parcelas()).hasSize(1);
         assertThat(analisis.avisos()).hasSize(1);
         assertThat(analisis.avisos().getFirst()).startsWith("Se descartó el polígono E-F-E-G:");
+    }
+
+    @Test
+    void validaLaSuperficieDeclaradaAlAnalizarElPlano() {
+        Dibujo conDiferencia = new Plano()
+                .cuadrado(0, 0, 100)
+                .texto("Sup. 1Ha 0025.00m2", 50, 50)
+                .dibujo();
+
+        AnalisisDePlano analisis =
+                new AnalizarPlano(List.of(new LectorFijo(".dxf", conDiferencia))).analizar("plano.dxf", ARCHIVO);
+
+        assertThat(analisis.parcelas()).hasSize(1);
+        assertThat(analisis.parcelas().getFirst().alertas()).singleElement().satisfies((AlertaValidacion alerta) -> {
+            assertThat(alerta.codigo()).isEqualTo("V-02");
+            assertThat(alerta.severidad()).isEqualTo(Severidad.ERROR);
+            assertThat(alerta.mensaje()).contains("25.00 m²");
+        });
     }
 
     @Test
