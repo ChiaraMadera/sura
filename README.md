@@ -7,7 +7,7 @@ Aplicación web local que genera automáticamente la descripción técnica de pa
 ![Versión](https://img.shields.io/badge/versión-v1.0.0-brightgreen)
 [![Licencia: MIT](https://img.shields.io/badge/licencia-MIT-blue)](LICENSE)
 
-<!-- TODO: agregar captura de la interfaz o ejemplo entrada -> salida -->
+![Interfaz de Sura mostrando una parcela detectada, el cuadro de lados y la descripción generada](docs/imagenes/sura-interfaz.png)
 
 ## Qué hace
 
